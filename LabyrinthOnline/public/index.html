@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Лабиринт — Horror Co-op</title>
+<style>
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: #08090d;
+  color: #ddd;
+  font-family: Arial, sans-serif;
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+}
+main {
+  width: min(90%, 460px);
+  padding: 30px;
+  background: #12151c;
+  border: 1px solid #343943;
+  border-radius: 12px;
+  text-align: center;
+  box-shadow: 0 0 35px #000;
+}
+h1 { color: #b7c1d1; letter-spacing: 5px; }
+p { color: #8993a3; }
+input, button {
+  width: 100%;
+  padding: 14px;
+  margin-top: 12px;
+  border-radius: 6px;
+  font-size: 16px;
+}
+input {
+  background: #080b11;
+  color: white;
+  border: 1px solid #414958;
+  text-align: center;
+  text-transform: uppercase;
+}
+button {
+  background: #303b4b;
+  color: white;
+  border: 1px solid #58677c;
+  cursor: pointer;
+}
+button:hover { background: #46566d; }
+#status { margin-top: 22px; min-height: 24px; }
+#roomInfo { color: #d3dce9; font-size: 20px; }
+#players { color: #9da9b9; }
+</style>
+</head>
+<body>
+<main>
+  <h1>ЛАБИРИНТ</h1>
+  <p>HORROR CO-OP</p>
+
+  <input id="room" maxlength="12" placeholder="КОД КОМНАТЫ">
+
+  <button id="create">Создать комнату</button>
+  <button id="join">Войти в комнату</button>
+
+  <div id="status">Подключение...</div>
+  <div id="roomInfo"></div>
+  <div id="players"></div>
+</main>
+
+<script src="/socket.io/socket.io.js"></script>
+<script>
+const socket = io();
+
+const roomInput = document.getElementById("room");
+const statusText = document.getElementById("status");
+const roomInfo = document.getElementById("roomInfo");
+const playersText = document.getElementById("players");
+
+socket.on("connect", () => {
+  statusText.textContent = "Сервер подключён";
+});
+
+socket.on("connect_error", () => {
+  statusText.textContent = "Не удалось подключиться к серверу";
+});
+
+function joinRoom(code) {
+  if (!code) {
+    statusText.textContent = "Введи код комнаты";
+    return;
+  }
+  socket.emit("joinRoom", code);
+}
+
+document.getElementById("create").onclick = () => {
+  const code = Math.random().toString(36).substring(2, 8).toUpperCase();
+  roomInput.value = code;
+  joinRoom(code);
+};
+
+document.getElementById("join").onclick = () => {
+  joinRoom(roomInput.value.trim().toUpperCase());
+};
+
+socket.on("joined", (data) => {
+  roomInfo.textContent = "Комната: " + data.room;
+  statusText.textContent =
+    data.playerNumber === 1
+      ? "Ты создал комнату. Ждём второго игрока..."
+      : "Ты подключился к комнате!";
+});
+
+socket.on("players", (count) => {
+  playersText.textContent = "Игроков в комнате: " + count + " / 2";
+});
+
+socket.on("roomFull", () => {
+  statusText.textContent = "Комната уже заполнена!";
+});
+</script>
+</body>
+</html>
